@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MDE Training</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+body { background: #050505; min-height: 100vh; display: flex; justify-content: center; }
+#root { width: 100%; max-width: 430px; background: #0a0a0a; min-height: 100vh; }
+::-webkit-scrollbar { display: none; }
+input, button { -webkit-tap-highlight-color: transparent; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+const PROGRESSAO = {
+  iniciante: {
+    titulo:"Construindo a Base", desc:"8 semanas para dominar o movimento e criar o hábito.", cor:"#22c55e",
+    semanas:[
+      {s:1,titulo:"Técnica Limpa",foco:"Aprender o movimento correto",obj:"Execute cada exercício com forma perfeita",push:"Flexão Inclinada 3x8",pull:"Remada Mesa 3x8",legs:"Agachamento 3x12",dica:"Não importa quantas reps. Importa fazer certo."},
+      {s:2,titulo:"Solidificando",foco:"Repetir e fixar a técnica",obj:"Mesmos exercícios, mais controle",push:"Flexão Inclinada 3x10",pull:"Remada Mesa 3x10",legs:"Agachamento 3x15",dica:"Sente cada músculo trabalhando. Movimento consciente."},
+      {s:3,titulo:"Aumentando Reps",foco:"Ganhar resistência muscular",obj:"Mais repetições com a mesma técnica",push:"Flexão de Joelho 3x10",pull:"Australiana 3x8",legs:"Afundo 3x10 cada perna",dica:"Se a técnica quebrar, para. Qualidade maior que quantidade."},
+      {s:4,titulo:"Consistência",foco:"Treinar todos os dias programados",obj:"Completar a semana sem falhar",push:"Flexão de Joelho 3x12",pull:"Australiana 3x10",legs:"Afundo 3x12 cada perna",dica:"Consistência é o único segredo que existe."},
+      {s:5,titulo:"Reduzindo Descanso",foco:"Aumentar intensidade metabólica",obj:"2min de descanso entre rodadas",push:"Flexão Inclinada Baixa 3x10",pull:"Australiana 3x12",legs:"Panturrilha + Agachamento 3x15",dica:"O cansaço é normal. Para só quando a forma quebrar."},
+      {s:6,titulo:"Testando Limites",foco:"Chegar perto da falha técnica",obj:"Último exercício de cada sessão até falhar",push:"Circuito completo iniciante",pull:"Circuito completo iniciante",legs:"Circuito completo iniciante",dica:"Falha técnica é onde o crescimento real acontece."},
+      {s:7,titulo:"Preparando Transição",foco:"Introduzir exercícios intermediários",obj:"Tentar 3 flexões declinadas com técnica",push:"1 série Flexão Declinada + circuito",pull:"1 série Australiana com pausa + circuito",legs:"1 série Búlgaro + circuito",dica:"Sente a diferença. Esse é o próximo nível."},
+      {s:8,titulo:"Avaliação",foco:"Você está pronto para avançar?",obj:"Complete o circuito intermediário uma vez",push:"Teste: Flexão Declinada 3x6",pull:"Teste: Australiana com pausa 3x8",legs:"Teste: Búlgaro 3x6 cada perna",dica:"Se conseguiu com técnica — você é intermediário."},
+    ]
+  },
+  intermediario: {
+    titulo:"Construindo Força Real", desc:"8 semanas de cadência controlada e tensão mecânica.", cor:"#f59e0b",
+    semanas:[
+      {s:1,titulo:"Cadência Controlada",foco:"Introduzir o tempo sob tensão",obj:"3s descendo em todos os exercícios",push:"Flexão Declinada 3x8 — 3s descendo",pull:"Barra Pronada 3x5 — segura 1s no topo",legs:"Búlgaro 3x8 — 3s descendo",dica:"Devagar é difícil. Difícil é o que gera resultado."},
+      {s:2,titulo:"Pausa no Fundo",foco:"Adicionar pausa isométrica",obj:"1s de pausa no fundo em todos os exercícios",push:"Flexão Declinada 3x8 — pausa 1s",pull:"Barra Supinada 3x5 — descida 3-4s",legs:"Búlgaro 3x8 — pausa 1s no fundo",dica:"A pausa elimina a elasticidade. Pura força muscular."},
+      {s:3,titulo:"Volume Crescente",foco:"Adicionar 4º exercício no circuito",obj:"4 exercícios por sessão completos",push:"Circuito completo 4 exercícios",pull:"Circuito completo 4 exercícios",legs:"Circuito completo 4 exercícios",dica:"Mais volume, mais estímulo. Mantém a técnica."},
+      {s:4,titulo:"Intensidade",foco:"Aproximar da falha em cada série",obj:"RIR 1 em todos os exercícios tensionais",push:"Declinada + Diamante — RIR 1",pull:"Barra Pronada — RIR 1",legs:"Búlgaro — RIR 1",dica:"RIR 1 = faltou 1 rep para falhar. Exato."},
+      {s:5,titulo:"Reduzindo Descanso",foco:"Diminuir descanso entre rodadas",obj:"2min de descanso entre rodadas",push:"Circuito completo — 2min descanso",pull:"Circuito completo — 2min descanso",legs:"Circuito completo — 2min descanso",dica:"Menos descanso, mais metabólico. Aguentar é técnica."},
+      {s:6,titulo:"Falha Técnica",foco:"Ir até a falha na 3ª rodada",obj:"Último exercício de cada sessão até falhar",push:"3ª rodada: Flexão Padrão até falhar",pull:"3ª rodada: Australiana até falhar",legs:"3ª rodada: Agachamento até falhar",dica:"Na 3ª rodada você não escolhe parar. O músculo escolhe."},
+      {s:7,titulo:"Preparando Avanço",foco:"Introduzir técnicas avançadas",obj:"Testar cadência 4s descendo",push:"1 série Declinada Alta — 4s descendo",pull:"1 série Barra — segura 2s no topo",legs:"1 série Búlgaro — 4s + 1s pausa",dica:"Sente o nível avançado. É diferente."},
+      {s:8,titulo:"Avaliação",foco:"Você está pronto para avançar?",obj:"Complete o circuito avançado uma vez",push:"Teste: Declinada Alta 3x6 — 3s descendo",pull:"Teste: Barra — segura 2s no topo 3x5",legs:"Teste: Búlgaro 4s descendo 3x6",dica:"Se conseguiu com técnica — você é avançado."},
+    ]
+  },
+  avancado: {
+    titulo:"Dominando o Método", desc:"8 semanas de tensão máxima e autonomia total.", cor:"#ef4444",
+    semanas:[
+      {s:1,titulo:"Tensão Máxima",foco:"4s descendo em todos os exercícios",obj:"Tempo sob tensão máximo em cada rep",push:"Declinada Alta 3x8 — 4s descendo",pull:"Barra Pronada — segura 2s no topo",legs:"Búlgaro 3x8 — 4s + 1s pausa",dica:"4 segundos parece fácil. Na 3ª série não é."},
+      {s:2,titulo:"Pausa Máxima",foco:"1-2s de pausa no fundo",obj:"Tensão isométrica máxima no fundo",push:"Declinada Alta — pausa 2s no fundo",pull:"Barra Supinada — descida 4s",legs:"Búlgaro — pausa 2s no fundo",dica:"No fundo você não tem elasticidade. Só força bruta."},
+      {s:3,titulo:"5 Exercícios",foco:"Circuito completo de 5 exercícios",obj:"Completar 5 exercícios nas 3 rodadas",push:"Circuito completo 5 exercícios",pull:"Circuito completo 4 exercícios",legs:"Circuito completo 4 exercícios",dica:"5 exercícios em circuito sem descanso. Isso é MDE."},
+      {s:4,titulo:"RIR 0",foco:"Falha técnica nos tensionais também",obj:"Ir até o limite em todos os exercícios",push:"Todos os exercícios — RIR 0",pull:"Todos os exercícios — RIR 0",legs:"Todos os exercícios — RIR 0",dica:"RIR 0 = você não consegue mais uma rep com técnica."},
+      {s:5,titulo:"Densidade",foco:"Mais trabalho no mesmo tempo",obj:"Completar o circuito mais rápido sem perder técnica",push:"Circuito completo — 2min descanso",pull:"Circuito completo — 2min descanso",legs:"Circuito completo — 2min descanso",dica:"Mesmo volume, menos descanso = mais forte."},
+      {s:6,titulo:"Falha Total",foco:"Falha técnica nas 3 rodadas",obj:"Último exercício de cada rodada até falhar",push:"Todas as rodadas: Flexão Padrão até falhar",pull:"Todas as rodadas: Australiana até falhar",legs:"Todas as rodadas: Agachamento até falhar",dica:"3 rodadas até falhar. Esse é o treino real."},
+      {s:7,titulo:"Autonomia",foco:"Você ajusta o próprio treino",obj:"Modificar reps e intensidade conforme sentir",push:"Você decide a intensidade",pull:"Você decide a intensidade",legs:"Você decide a intensidade",dica:"Avançado não segue. Avançado pensa e executa."},
+      {s:8,titulo:"Domínio",foco:"Você domina o método",obj:"Criar seu próprio circuito baseado no MDE",push:"Circuito personalizado",pull:"Circuito personalizado",legs:"Circuito personalizado",dica:"Quando você chega aqui, o método virou seu. Parabéns."},
+    ]
+  }
+};
+
+const EXERCISES_DATA = {
+  push: {
+    iniciante:[
+      {id:"pi1",nome:"Flexão Inclinada",repsMin:8,repsMax:10,rir:"2–3",tipo:"tensional",cad:{descer:"Devagar",pausa:"—",subir:"Controlado",topo:"Direto"},foco:"Aprender o movimento",dica:"Apoia as mãos e empurra como se fosse afastar o chão de você.",exec:"Desce devagar. Sobe com controle. No topo desce direto de novo."},
+      {id:"pi2",nome:"Flexão de Joelho",repsMin:8,repsMax:10,rir:"2–3",tipo:"tensional",cad:{descer:"Devagar",pausa:"—",subir:"Controlado",topo:"Direto"},foco:"Tensão simples",dica:"Mantém o corpo reto do joelho ao ombro. Aperta a barriga o tempo todo.",exec:"Desce com controle. Sobe controlado. No topo continua direto."},
+      {id:"pi3",nome:"Flexão Inclinada Baixa",repsMin:8,repsMax:12,rir:"1–2",tipo:"metabolico",cad:{descer:"Devagar",pausa:"—",subir:"Controlado",topo:"Direto"},foco:"Metabólico — até faltar 1 rep",dica:"Mesma técnica — superfície mais baixa, tensão maior.",exec:"Na 3ª rodada vai até falha técnica. Para quando a forma quebrar."},
+    ],
+    intermediario:[
+      {id:"pm1",nome:"Flexão Declinada",repsMin:8,repsMax:10,rir:"1–2",tipo:"tensional",cad:{descer:"3s",pausa:"1s",subir:"1s",topo:"Direto"},foco:"Tensional — pausa no fundo",dica:"Parafuse as mãos no chão antes de começar — sente os ombros se firmarem.",exec:"3s descendo. 1s pausa no fundo. Sobe só com força. 1s subindo. Topo: direto."},
+      {id:"pm2",nome:"Flexão Diamante",repsMin:6,repsMax:8,rir:"1–2",tipo:"tensional",cad:{descer:"2s",pausa:"1s",subir:"1s",topo:"Direto"},foco:"Tríceps — pausa no fundo",dica:"Cotovelos fechados e paralelos ao corpo — sente o tríceps entrar em ação.",exec:"2s descendo. 1s pausa no fundo. Sobe em 1s. Topo: direto."},
+      {id:"pm3",nome:"Flexão Aberta",repsMin:8,repsMax:10,rir:"1–2",tipo:"misto",cad:{descer:"2–3s",pausa:"—",subir:"1s",topo:"Direto"},foco:"Alongamento peitoral",dica:"Mãos mais largas que os ombros. Deixa o peito descer até quase tocar o chão.",exec:"2 a 3s descendo. Sem pausa no fundo. 1s subindo. Topo: desce direto."},
+      {id:"pm4",nome:"Flexão Padrão",repsMin:12,repsMax:15,rir:"0–1",tipo:"metabolico",cad:{descer:"1s",pausa:"—",subir:"1s",topo:"Direto"},foco:"Metabólico — até faltar 1 rep",dica:"Corpo reto. Mantém o ritmo sem travar.",exec:"Ritmo contínuo. Na 3ª rodada vai até falha técnica."},
+    ],
+    avancado:[
+      {id:"pa1",nome:"Flexão Declinada Alta",repsMin:8,repsMax:10,rir:"1",tipo:"tensional",cad:{descer:"3s",pausa:"1s",subir:"1s",topo:"Direto"},foco:"Tensão máxima — peitoral superior",dica:"Parafuse as mãos — rotação externa ativa os ombros e gera mais força.",exec:"3s descendo. 1s pausa no fundo com tensão máxima. 1s subindo. Topo: direto."},
+      {id:"pa2",nome:"Flexão Diamante",repsMin:6,repsMax:8,rir:"1",tipo:"tensional",cad:{descer:"3s",pausa:"1s",subir:"1s",topo:"Direto"},foco:"Tríceps — tensão máxima",dica:"Cotovelos não abrem — tríceps e peitoral inferior em conjunto.",exec:"3s descendo. 1s pausa total no fundo. 1s subindo. Topo: direto."},
+      {id:"pa3",nome:"Flexão Arqueiro",repsMin:6,repsMax:8,rir:"1",tipo:"misto",cad:{descer:"3s",pausa:"—",subir:"1s",topo:"Direto"},foco:"Unilateral — força assimétrica",dica:"Braço de apoio parafusa e empurra. Braço estendido cria tensão lateral.",exec:"3s descendo para o lado de trabalho. Sem pausa. 1s subindo. Alterna."},
+      {id:"pa4",nome:"Flexão Aberta",repsMin:8,repsMax:10,rir:"1",tipo:"misto",cad:{descer:"2–3s",pausa:"—",subir:"1s",topo:"Direto"},foco:"Peitoral externo — amplitude",dica:"Amplitude máxima — peito toca o chão. Parafuse as mãos para fora.",exec:"2 a 3s descendo. Sem pausa. 1s subindo. Topo: desce direto."},
+      {id:"pa5",nome:"Flexão Padrão",repsMin:15,repsMax:20,rir:"0",tipo:"metabolico",cad:{descer:"1s",pausa:"—",subir:"1s",topo:"Direto"},foco:"Falha técnica na 3ª rodada",dica:"Corpo reto. Intenção em cada rep. Na 3ª rodada — falha técnica total.",exec:"Ritmo contínuo máximo. Na 3ª rodada para só quando a técnica quebrar."},
+    ],
+  },
+  pull: {
+    iniciante:[
+      {id:"li1",nome:"Australiana",repsMin:8,repsMax:10,rir:"2–3",tipo:"tensional",cad:{descer:"Devagar",pausa:"—",subir:"Controlado",topo:"1s"},foco:"Aprender a contrair o dorsal",dica:"Peito em direção à barra. Cotovelos puxam para trás.",exec:"Sobe controlado. Pausa 1s no topo sentindo o dorsal. Desce devagar."},
+      {id:"li2",nome:"Remada com Mesa",repsMin:8,repsMax:10,rir:"2–3",tipo:"tensional",cad:{descer:"2s",pausa:"—",subir:"Controlado",topo:"Direto"},foco:"Tempo sob tensão simples",dica:"Puxar as costas, não os braços. Cotovelos para trás.",exec:"Sobe puxando as costas. Desce em 2s controlado. Topo: direto."},
+      {id:"li3",nome:"Australiana",repsMin:10,repsMax:12,rir:"1–2",tipo:"metabolico",cad:{descer:"1s",pausa:"—",subir:"Controlado",topo:"Direto"},foco:"Metabólico — ritmo contínuo",dica:"Mesmo movimento — agora em ritmo. Mantém a técnica mesmo com cansaço.",exec:"Ritmo contínuo. Na 3ª rodada vai até faltar 1 rep para falhar."},
+    ],
+    intermediario:[
+      {id:"lm1",nome:"Barra Pronada",repsMin:5,repsMax:6,rir:"1–2",tipo:"tensional",cad:{descer:"3s",pausa:"—",subir:"1s",topo:"1–2s"},foco:"Tensão no dorsal — segura no topo",dica:"Quebre a barra para fora. Cotovelos vão para baixo e para trás.",exec:"Sobe em 1s. Segura 1 a 2s no topo contraindo o dorsal. Desce em 3s."},
+      {id:"lm2",nome:"Barra Supinada",repsMin:5,repsMax:6,rir:"1–2",tipo:"tensional",cad:{descer:"3–4s",pausa:"—",subir:"1s",topo:"Direto"},foco:"Tempo sob tensão — bíceps na descida",dica:"Descida lenta é onde o músculo mais cresce. Sente o bíceps alongar.",exec:"Sobe direto em 1s. Desce lento em 3 a 4s. Topo: sobe direto."},
+      {id:"lm3",nome:"Barra Pronada",repsMin:4,repsMax:6,rir:"0–1",tipo:"metabolico",cad:{descer:"2s",pausa:"—",subir:"1s",topo:"Direto"},foco:"Metabólico — próxima à falha",dica:"Mesmo com fadiga — técnica primeiro, rep depois.",exec:"Ritmo mais dinâmico. Na 3ª rodada vai até faltar 1 rep para falhar."},
+      {id:"lm4",nome:"Australiana",repsMin:10,repsMax:12,rir:"1–2",tipo:"misto",cad:{descer:"1s",pausa:"—",subir:"1s",topo:"1s"},foco:"Finalizar com contração dorsal",dica:"Pausa 1s no topo — sente as escápulas se aproximando.",exec:"Sobe. Pausa 1s no topo. Desce em 1s. Topo: direto."},
+    ],
+    avancado:[
+      {id:"la1",nome:"Barra Pronada",repsMin:5,repsMax:6,rir:"1",tipo:"tensional",cad:{descer:"3–4s",pausa:"—",subir:"1s",topo:"2s"},foco:"Tensão máxima — segura 2s no topo",dica:"Escápulas deprimidas antes de puxar. Quebre a barra — rotação externa total.",exec:"Sobe em 1s explosivo. Segura 2s no topo com contração máxima. Desce em 3 a 4s."},
+      {id:"la2",nome:"Barra Supinada",repsMin:5,repsMax:6,rir:"1",tipo:"tensional",cad:{descer:"4s",pausa:"—",subir:"1s",topo:"Direto"},foco:"Tempo sob tensão máximo — bíceps",dica:"Descida em 4s — bíceps em tensão máxima durante toda a descida.",exec:"Sobe direto em 1s. Desce em 4s com controle total."},
+      {id:"la3",nome:"Barra Pronada",repsMin:4,repsMax:6,rir:"0",tipo:"metabolico",cad:{descer:"2s",pausa:"—",subir:"1s",topo:"Direto"},foco:"Metabólico — quase falha",dica:"Mesmo com fadiga acumulada — não perde a técnica.",exec:"Ritmo dinâmico. Na 3ª rodada vai até faltar 1 rep para falhar."},
+      {id:"la4",nome:"Australiana",repsMin:10,repsMax:12,rir:"1",tipo:"misto",cad:{descer:"2s",pausa:"—",subir:"1s",topo:"1s"},foco:"Finalizar com contração",dica:"Pausa 1s no topo. Sente o dorsal contraído antes de descer.",exec:"Sobe. Pausa 1s. Desce em 2s. Na 3ª rodada — falha técnica."},
+    ],
+  },
+  legs: {
+    iniciante:[
+      {id:"gi1",nome:"Panturrilha",repsMin:12,repsMax:15,rir:"2–3",tipo:"tensional",cad:{descer:"Devagar",pausa:"—",subir:"Controlado",topo:"1s"},foco:"Aprender amplitude total",dica:"Sobe no dedão — não deixa o tornozelo cair para fora.",exec:"Sobe controlado. Segura 1s no topo. Desce devagar."},
+      {id:"gi2",nome:"Agachamento",repsMin:12,repsMax:15,rir:"2–3",tipo:"misto",cad:{descer:"2s",pausa:"—",subir:"Controlado",topo:"Direto"},foco:"Tensão simples — aprender postura",dica:"Mantém os joelhos na direção dos dedos. Peso no meio do pé.",exec:"Desce em 2s. Sobe controlado. Topo: direto."},
+      {id:"gi3",nome:"Afundo Parado",repsMin:10,repsMax:12,rir:"2–3",tipo:"misto",cad:{descer:"Devagar",pausa:"—",subir:"Controlado",topo:"Direto"},foco:"Unilateral básico",dica:"Joelho de trás quase toca o chão. Tronco ereto.",exec:"Desce devagar. Empurra com o pé da frente para subir."},
+    ],
+    intermediario:[
+      {id:"gm1",nome:"Panturrilha",repsMin:15,repsMax:20,rir:"1–2",tipo:"tensional",cad:{descer:"2–3s",pausa:"—",subir:"1s",topo:"2s"},foco:"Contração e alongamento — prioridade",dica:"Sobe no dedão. Segura 2s no topo. Desce 2 a 3s com controle.",exec:"Sobe. Segura 2s no topo. Desce em 2 a 3s. Quase falha."},
+      {id:"gm2",nome:"Agachamento Búlgaro",repsMin:8,repsMax:10,rir:"1–2",tipo:"tensional",cad:{descer:"3s",pausa:"1s",subir:"2s",topo:"Direto"},foco:"Tensão total — glúteo e quadríceps",dica:"Mesmo com panturrilha cansada — foco total na estabilidade do joelho.",exec:"3s descendo. 1s pausa no fundo. 2s subindo. Faz cada perna separado."},
+      {id:"gm3",nome:"Afundo Parado",repsMin:10,repsMax:12,rir:"1–2",tipo:"misto",cad:{descer:"3s",pausa:"—",subir:"2s",topo:"Direto"},foco:"Força unilateral",dica:"Não deixa o joelho da frente passar do pé. Tronco ereto.",exec:"3s descendo. 2s subindo. Alterna as pernas. Quase falha."},
+      {id:"gm4",nome:"Agachamento",repsMin:12,repsMax:20,rir:"0–1",tipo:"metabolico",cad:{descer:"2–3s",pausa:"—",subir:"Controlado",topo:"Direto"},foco:"Metabólico — ritmo contínuo",dica:"Corpo inteiro sob pressão. Mantém a postura mesmo com fadiga.",exec:"2 a 3s descendo. Subida controlada. Na 3ª rodada — falha técnica."},
+    ],
+    avancado:[
+      {id:"ga1",nome:"Panturrilha",repsMin:15,repsMax:20,rir:"0–1",tipo:"tensional",cad:{descer:"2–3s",pausa:"—",subir:"1s",topo:"2s"},foco:"Prioridade — quase falha",dica:"Sobe no dedão. Segura 2s no topo com contração máxima. Desce 2 a 3s.",exec:"Aqui você faz forte mesmo. Quase falha em todas as rodadas."},
+      {id:"ga2",nome:"Agachamento Búlgaro",repsMin:8,repsMax:10,rir:"1",tipo:"tensional",cad:{descer:"3s",pausa:"1s",subir:"2s",topo:"Direto"},foco:"RIR 1 — mesmo com panturrilha cansada",dica:"Foco total na estabilidade. Parafuse o pé da frente no chão.",exec:"3s descendo. 1s pausa no fundo. 2s subindo."},
+      {id:"ga3",nome:"Afundo Parado",repsMin:10,repsMax:12,rir:"0–1",tipo:"misto",cad:{descer:"3s",pausa:"—",subir:"2s",topo:"Direto"},foco:"Quase falha",dica:"Mesmo com tudo cansado — controle total do movimento.",exec:"3s descendo. 2s subindo. Na 3ª rodada — falha técnica."},
+      {id:"ga4",nome:"Agachamento",repsMin:12,repsMax:20,rir:"0",tipo:"metabolico",cad:{descer:"2–3s",pausa:"—",subir:"Controlado",topo:"Direto"},foco:"Último exercício — maior sofrimento",dica:"Corpo inteiro sob pressão. Ritmo contínuo até a falha técnica.",exec:"2 a 3s descendo. Subida controlada. Na 3ª rodada — falha técnica total."},
+    ],
+  },
+};
+
+const DESCANSO={iniciante:180,intermediario:150,avancado:120};
+const RODADAS={iniciante:3,intermediario:3,avancado:3};
+const SCHEDULES={2:["push","legs"],3:["push","pull","legs"],4:["push","pull","legs","push"],5:["push","pull","legs","push","pull"]};
+const getTipo=(tot,dias)=>{const s=SCHEDULES[dias]||SCHEDULES[3];return s[tot%s.length];};
+const getExs=(tipo,nivel)=>EXERCISES_DATA[tipo]?.[nivel]||EXERCISES_DATA[tipo]?.iniciante||[];
+const store={get:(k,d=null)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch{return d;}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}}};
+
+function BottomNav({screen,setScreen}) {
+  const tabs=[{id:"home",l:"Início",i:"🏠"},{id:"biblioteca",l:"Biblioteca",i:"📚"},{id:"progressao",l:"Progressão",i:"📈"},{id:"perfil",l:"Perfil",i:"👤"}];
+  return <div style={{position:"fixed",bottom:0,left:0,right:0,maxWidth:430,margin:"0 auto",background:"#0f0f0f",borderTop:"1px solid #1e1e1e",display:"flex",zIndex:100}}>
+    {tabs.map(t=><button key={t.id} onClick={()=>setScreen(t.id)} style={{flex:1,padding:"10px 0 14px",background:"none",border:"none",cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:3}}>
+      <span style={{fontSize:20}}>{t.i}</span>
+      <span style={{fontSize:10,color:screen===t.id?"#22c55e":"#555",fontWeight:screen===t.id?700:400}}>{t.l}</span>
+    </button>)}
+  </div>;
+}
+
+function Onboarding({onComplete}) {
+  const [step,setStep]=useState(0);
+  const [data,setData]=useState({nome:"",objetivo:"forca",nivel:"iniciante",dias:3,equipamentos:["corpo"]});
+  const steps=["Bem-vindo","Objetivo","Nível","Dias","Equipamentos"];
+  const finish=()=>{const p={...data,totalTreinos:0,streak:0,maiorStreak:0,totalMinutos:0,semanaAtual:1};store.set("mde_profile",p);onComplete(p);};
+  return(
+    <div style={{minHeight:"100vh",background:"#0a0a0a",display:"flex",flexDirection:"column",padding:"0 24px"}}>
+      <div style={{paddingTop:60,marginBottom:32}}>
+        <div style={{display:"flex",gap:6,marginBottom:24}}>{steps.map((_,i)=><div key={i} style={{flex:1,height:3,borderRadius:2,background:i<=step?"#22c55e":"#1e1e1e"}}/>)}</div>
+        <p style={{color:"#555",fontSize:12,textTransform:"uppercase",marginBottom:8}}>Passo {step+1} de {steps.length}</p>
+        <h1 style={{color:"#fff",fontSize:24,fontWeight:700}}>{["Bem-vindo ao MDE","Qual é o seu objetivo?","Qual é o seu nível?","Quantos dias por semana?","Equipamentos disponíveis"][step]}</h1>
+      </div>
+      <div style={{flex:1}}>
+        {step===0&&<div>
+          <div style={{background:"#111",border:"1px solid #1e1e1e",borderRadius:16,padding:24,marginBottom:24,textAlign:"center"}}>
+            <div style={{fontSize:48,marginBottom:16}}>⚡</div>
+            <p style={{color:"#22c55e",fontSize:13,marginBottom:8,fontWeight:600}}>Método Duplo Estímulo</p>
+            <p style={{color:"#888",fontSize:13,lineHeight:1.6}}>Treinos de 20 a 30 minutos combinando tensão mecânica e estímulo metabólico. Sem academia. Sem desculpas.</p>
+          </div>
+          <div style={{background:"#111",border:"1px solid #1e1e1e",borderRadius:12,padding:16}}>
+            <label style={{color:"#888",fontSize:11,textTransform:"uppercase",display:"block",marginBottom:8}}>Seu nome</label>
+            <input value={data.nome} onChange={e=>setData(d=>({...d,nome:e.target.value}))} placeholder="Como quer ser chamado?" style={{width:"100%",background:"transparent",border:"none",outline:"none",color:"#fff",fontSize:18,fontWeight:600}}/>
+          </div>
+        </div>}
+        {step===1&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+          {[{id:"forca",l:"Força",i:"💪",d:"Ficar mais forte"},{id:"hipertrofia",l:"Hipertrofia",i:"🏋️",d:"Ganhar massa"},{id:"condicionamento",l:"Condicionamento",i:"⚡",d:"Melhorar o físico"},{id:"saude",l:"Saúde",i:"❤️",d:"Criar hábito"}].map(o=>(
+            <button key={o.id} onClick={()=>setData(d=>({...d,objetivo:o.id}))} style={{background:data.objetivo===o.id?"#052e16":"#111",border:`2px solid ${data.objetivo===o.id?"#22c55e":"#1e1e1e"}`,borderRadius:16,padding:20,textAlign:"left",cursor:"pointer"}}>
+              <div style={{fontSize:28,marginBottom:10}}>{o.i}</div>
+              <p style={{color:"#fff",fontSize:14,fontWeight:700,marginBottom:4}}>{o.l}</p>
+              <p style={{color:"#555",fontSize:12}}>{o.d}</p>
+            </button>
+          ))}
+        </div>}
+        {step===2&&<div style={{display:"flex",flexDirection:"column",gap:12}}>
+          {[{id:"iniciante",l:"Iniciante",i:"🌱",d:"Nunca treinei ou treino há pouco tempo"},{id:"intermediario",l:"Intermediário",i:"🔥",d:"Treino há alguns meses com consistência"},{id:"avancado",l:"Avançado",i:"⚡",d:"Treino há mais de um ano com método"}].map(n=>(
+            <button key={n.id} onClick={()=>setData(d=>({...d,nivel:n.id}))} style={{background:data.nivel===n.id?"#052e16":"#111",border:`2px solid ${data.nivel===n.id?"#22c55e":"#1e1e1e"}`,borderRadius:16,padding:20,display:"flex",alignItems:"center",gap:16,cursor:"pointer"}}>
+              <span style={{fontSize:32}}>{n.i}</span>
+              <div style={{textAlign:"left"}}><p style={{color:"#fff",fontSize:15,fontWeight:700,marginBottom:4}}>{n.l}</p><p style={{color:"#555",fontSize:13}}>{n.d}</p></div>
+            </button>
+          ))}
+        </div>}
+        {step===3&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+          {[2,3,4,5].map(d=>(
+            <button key={d} onClick={()=>setData(dt=>({...dt,dias:d}))} style={{background:data.dias===d?"#052e16":"#111",border:`2px solid ${data.dias===d?"#22c55e":"#1e1e1e"}`,borderRadius:16,padding:24,textAlign:"center",cursor:"pointer"}}>
+              <p style={{color:"#fff",fontSize:40,fontWeight:700}}>{d}</p>
+              <p style={{color:"#555",fontSize:12}}>dias por semana</p>
+            </button>
+          ))}
+          <div style={{gridColumn:"1/-1",background:"#0a1a0a",border:"1px solid #1a3a1a",borderRadius:12,padding:14}}>
+            <p style={{color:"#888",fontSize:12}}><span style={{color:"#22c55e",fontWeight:600}}>Dica:</span> Comece com 3 dias. Consistência supera frequência.</p>
+          </div>
+        </div>}
+        {step===4&&<div style={{display:"flex",flexDirection:"column",gap:12}}>
+          {[{id:"corpo",l:"Peso Corporal",i:"🤸",d:"Apenas o seu corpo",req:true},{id:"barra",l:"Barra Fixa",i:"🏋️",d:"Para exercícios de puxada"},{id:"paralelas",l:"Paralelas",i:"⚡",d:"Para fundos e empurrões"}].map(eq=>{
+            const sel=data.equipamentos.includes(eq.id);
+            return <button key={eq.id} onClick={()=>{if(eq.req)return;setData(d=>({...d,equipamentos:sel?d.equipamentos.filter(e=>e!==eq.id):[...d.equipamentos,eq.id]}));}} style={{background:sel?"#052e16":"#111",border:`2px solid ${sel?"#22c55e":"#1e1e1e"}`,borderRadius:16,padding:18,display:"flex",alignItems:"center",gap:16,cursor:eq.req?"default":"pointer"}}>
+              <span style={{fontSize:28}}>{eq.i}</span>
+              <div style={{flex:1,textAlign:"left"}}><p style={{color:"#fff",fontSize:14,fontWeight:700}}>{eq.l}</p><p style={{color:"#555",fontSize:12}}>{eq.d}</p></div>
+              {sel&&<span style={{color:"#22c55e",fontSize:18}}>✓</span>}
+            </button>;
+          })}
+        </div>}
+      </div>
+      <div style={{display:"flex",gap:12,marginTop:32,paddingBottom:40}}>
+        {step>0&&<button onClick={()=>setStep(s=>s-1)} style={{width:56,height:56,background:"#111",border:"1px solid #1e1e1e",borderRadius:14,color:"#fff",fontSize:20,cursor:"pointer"}}>←</button>}
+        <button onClick={()=>step<steps.length-1?setStep(s=>s+1):finish()} disabled={step===0&&!data.nome.trim()} style={{flex:1,height:56,background:step===0&&!data.nome.trim()?"#1e1e1e":"#22c55e",border:"none",borderRadius:14,color:step===0&&!data.nome.trim()?"#555":"#000",fontSize:15,fontWeight:700,cursor:"pointer"}}>
+          {step===steps.length-1?"Começar Treinar →":"Continuar →"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Home({profile,onStart}) {
+  const h=new Date().getHours();
+  const saud=h<12?"Bom dia":h<18?"Boa tarde":"Boa noite";
+  const tipo=getTipo(profile.totalTreinos,profile.dias);
+  const exercises=getExs(tipo,profile.nivel);
+  const rodadas=RODADAS[profile.nivel];
+  const tipoLabel={push:"PUSH 💪",pull:"PULL 🏋️",legs:"LEGS 🦵"};
+  const tipoDesc={push:"Peito, Ombro e Tríceps",pull:"Costas e Bíceps",legs:"Quadríceps, Glúteo e Panturrilha"};
+  const tipoAccent={push:"#22c55e",pull:"#4a9ef5",legs:"#f59e0b"}[tipo];
+  return <div style={{padding:"0 16px",paddingBottom:90}}>
+    <div style={{paddingTop:56,display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:24}}>
+      <div><p style={{color:"#555",fontSize:14}}>{saud},</p><h1 style={{color:"#fff",fontSize:24,fontWeight:700}}>{profile.nome||"Atleta"} 👋</h1></div>
+      <div style={{background:"#111",border:"1px solid #1e1e1e",borderRadius:12,padding:"8px 14px",display:"flex",alignItems:"center",gap:8}}>
+        <span>🔥</span><span style={{color:"#fff",fontWeight:700}}>{profile.streak}</span><span style={{color:"#555",fontSize:12}}>dias</span>
+      </div>
+    </div>
+    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10,marginBottom:16}}>
+      {[{l:"Treinos",v:profile.totalTreinos,i:"🏆"},{l:"Minutos",v:profile.totalMinutos,i:"⏱️"},{l:"Recorde",v:profile.maiorStreak,i:"⚡"}].map(s=>(
+        <div key={s.l} style={{background:"#111",border:"1px solid #1e1e1e",borderRadius:14,padding:"12px 8px",textAlign:"center"}}>
+          <div style={{fontSize:18,marginBottom:4}}>{s.i}</div>
+          <p style={{color:"#fff",fontSize:18,fontWeight:700}}>{s.v}</p>
+          <p style={{color:"#555",fontSize:10,textTransform:"uppercase"}}>{s.l}</p>
+        </div>
+      ))}
+    </div>
+    <div style={{background:"#0a1a0a",border:"1px solid #1a3a1a",borderRadius:12,padding:"10px 14px",marginBottom:16,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+      <div><p style={{color:"#555",fontSize:11,textTransform:"uppercase",marginBottom:2}}>Progressão</p><p style={{color:"#22c55e",fontSize:13,fontWeight:700}}>Semana {profile.semanaAtual||1} de 8</p></div>
+      <span style={{color:"#22c55e",fontSize:12,background:"#22c55e22",padding:"4px 10px",borderRadius:10}}>{profile.nivel==="iniciante"?"Iniciante 🌱":profile.nivel==="intermediario"?"Intermediário 🔥":"Avançado ⚡"}</span>
+    </div>
+    <div style={{background:"#111",border:`1px solid ${tipoAccent}30`,borderRadius:20,padding:20,marginBottom:16}}>
+      <p style={{color:"#555",fontSize:11,textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:8}}>Treino de hoje</p>
+      <h2 style={{color:tipoAccent,fontSize:26,fontWeight:700,marginBottom:4}}>{tipoLabel[tipo]}</h2>
+      <p style={{color:"#888",fontSize:13,marginBottom:16}}>{tipoDesc[tipo]}</p>
+      <div style={{display:"flex",gap:8,marginBottom:16}}>
+        <span style={{background:"#0a0a0a",border:"1px solid #1e1e1e",borderRadius:20,padding:"4px 12px",color:tipoAccent,fontSize:12}}>⏱ 20–30 min</span>
+        <span style={{background:"#0a0a0a",border:"1px solid #1e1e1e",borderRadius:20,padding:"4px 12px",color:tipoAccent,fontSize:12}}>{rodadas} rodadas</span>
+      </div>
+      <div style={{marginBottom:16}}>
+        {exercises.map((ex,i)=>(
+          <div key={i} style={{display:"flex",alignItems:"center",gap:10,padding:"8px 0",borderBottom:i<exercises.length-1?"1px solid #1a1a1a":"none"}}>
+            <span style={{color:tipoAccent,fontSize:12,fontWeight:700,width:20}}>{i+1}.</span>
+            <div style={{flex:1}}><span style={{color:"#fff",fontSize:13,fontWeight:500}}>{ex.nome}</span><span style={{color:"#555",fontSize:11,marginLeft:8}}>{ex.foco}</span></div>
+            <span style={{color:"#555",fontSize:12}}>{ex.repsMin}–{ex.repsMax}</span>
+          </div>
+        ))}
+      </div>
+      <button onClick={()=>onStart(tipo)} style={{width:"100%",height:52,background:tipoAccent,border:"none",borderRadius:14,color:"#000",fontSize:15,fontWeight:700,cursor:"pointer"}}>▶ Iniciar Treino</button>
+    </div>
+    <div style={{background:"#0a0a0a",border:"1px solid #1e1e1e",borderRadius:14,padding:16}}>
+      <p style={{color:"#555",fontSize:10,textTransform:"uppercase",marginBottom:8}}>Filosofia MDE</p>
+      <p style={{color:"#888",fontSize:13,fontStyle:"italic"}}>"Treinar pouco. Treinar bem. Treinar sempre."</p>
+    </div>
+  </div>;
+}
+
+function Execucao({tipo,nivel,onFinish,onBack}) {
+  const exercises=getExs(tipo,nivel);
+  const rodadas=RODADAS[nivel];
+  const descanso=DESCANSO[nivel];
+  const [phase,setPhase]=useState("exercise");
+  const [currentEx,setCurrentEx]=useState(0);
+  const [currentRound,setCurrentRound]=useState(1);
+  const [elapsed,setElapsed]=useState(0);
+  const [restTimer,setRestTimer]=useState(0);
+  const [paused,setPaused]=useState(false);
+  const [adjustments,setAdjustments]=useState(Array(exercises.length).fill(0));
+  const timerRef=useRef(null);
+  useEffect(()=>{timerRef.current=setInterval(()=>{if(paused)return;if(phase==="exercise")setElapsed(t=>t+1);if(phase==="rest")setRestTimer(t=>{if(t<=1){setPhase("exercise");return 0;}return t-1;});},1000);return()=>clearInterval(timerRef.current);},[phase,paused]);
+  const fmt=s=>`${Math.floor(s/60).toString().padStart(2,"0")}:${(s%60).toString().padStart(2,"0")}`;
+  const next=()=>{const le=currentEx>=exercises.length-1,lr=currentRound>=rodadas;if(le&&lr){onFinish(elapsed,rodadas,tipo);return;}if(le){setRestTimer(descanso);setCurrentEx(0);setCurrentRound(r=>r+1);setPhase("rest");setAdjustments(Array(exercises.length).fill(0));}else setCurrentEx(i=>i+1);};
+  const adj=d=>setAdjustments(a=>{const n=[...a];n[currentEx]=Math.max(-3,Math.min(10,(n[currentEx]||0)+d));return n;});
+  const ex=exercises[currentEx];
+  const a=adjustments[currentEx]||0;
+  const le=currentEx>=exercises.length-1,lr=currentRound>=rodadas;
+  const tc={push:"#22c55e",pull:"#4a9ef5",legs:"#f59e0b"}[tipo];
+  const dl={iniciante:"Foco",intermediario:"Criar tensão",avancado:"Técnica de tensão"}[nivel];
+  const nn={iniciante:"Desce devagar, sobe controlado. No topo desce direto — sem parar.",intermediario:"Pausa no fundo — perde a elasticidade e sobe só com força. No topo desce direto.",avancado:"Tensão máxima em cada fase. Topo: desce direto — sem descanso passivo."}[nivel];
+  if(phase==="rest")return(<div style={{minHeight:"100vh",background:"#0a0a0a",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:24,textAlign:"center"}}>
+    <div style={{width:160,height:160,borderRadius:"50%",border:`4px solid ${tc}22`,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",marginBottom:32}}>
+      <p style={{color:tc,fontSize:48,fontWeight:700,fontFamily:"monospace"}}>{fmt(restTimer)}</p>
+      <p style={{color:"#555",fontSize:12}}>descanso</p>
+    </div>
+    <h2 style={{color:"#fff",fontSize:22,fontWeight:700,marginBottom:8}}>Descansando...</h2>
+    <p style={{color:"#555",fontSize:14,marginBottom:32}}>Próxima rodada: {currentRound}/{rodadas}</p>
+    <button onClick={()=>{clearInterval(timerRef.current);setPhase("exercise");}} style={{padding:"14px 32px",background:"#111",border:"1px solid #1e1e1e",borderRadius:14,color:"#fff",fontSize:14,cursor:"pointer"}}>⏭ Pular Descanso</button>
+  </div>);
+  const ci=[{v:ex?.cad?.descer,l:"descer",c:"#4a9ef5"},{v:ex?.cad?.pausa,l:"pausa fundo",c:"#9f7aff"},{v:ex?.cad?.subir,l:"subir",c:"#22c55e"},{v:ex?.cad?.topo,l:"topo",c:"#f59e0b"}];
+  return(<div style={{minHeight:"100vh",background:"#0a0a0a",display:"flex",flexDirection:"column"}}>
+    <div style={{padding:"16px 16px 8px",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+      <button onClick={onBack} style={{width:40,height:40,background:"#111",border:"1px solid #1e1e1e",borderRadius:12,color:"#fff",cursor:"pointer",fontSize:16}}>✕</button>
+      <div style={{textAlign:"center"}}><p style={{color:"#555",fontSize:11,textTransform:"uppercase"}}>Rodada</p><p style={{color:"#fff",fontSize:18,fontWeight:700}}>{currentRound} / {rodadas}</p></div>
+      <div style={{color:"#555",fontSize:14,fontFamily:"monospace"}}>⏱ {fmt(elapsed)}</div>
+    </div>
+    <div style={{padding:"0 16px 12px",display:"flex",gap:6}}>{Array.from({length:rodadas}).map((_,i)=><div key={i} style={{flex:1,height:3,borderRadius:2,background:i<currentRound-1?tc:i===currentRound-1?tc+"80":"#1e1e1e"}}/>)}</div>
+    <div style={{display:"flex",justifyContent:"center",gap:6,padding:"4px 0 8px"}}>{exercises.map((_,i)=><div key={i} style={{width:i===currentEx?20:8,height:8,borderRadius:4,background:i===currentEx?tc:i<currentEx?tc+"60":"#1e1e1e",transition:"all 0.2s"}}/>)}</div>
+    <p style={{textAlign:"center",color:"#555",fontSize:11,textTransform:"uppercase",marginBottom:12}}>Exercício {currentEx+1} de {exercises.length}</p>
+    <div style={{flex:1,padding:"0 16px",overflowY:"auto"}}>
+      <div style={{background:"#111",border:"1px solid #1e1e1e",borderRadius:20,padding:20,marginBottom:12}}>
+        <h2 style={{color:"#fff",fontSize:22,fontWeight:700,marginBottom:6}}>{ex?.nome}</h2>
+        <div style={{display:"flex",gap:8,marginBottom:6}}>
+          <span style={{background:ex?.tipo==="tensional"?"#1a1030":ex?.tipo==="metabolico"?"#1a0a0a":"#0a1a1a",color:ex?.tipo==="tensional"?"#9f7aff":ex?.tipo==="metabolico"?"#f97316":"#4a9ef5",fontSize:11,padding:"3px 10px",borderRadius:20}}>{ex?.tipo==="tensional"?"Tensional":ex?.tipo==="metabolico"?"Metabólico":"Misto"}</span>
+          <span style={{background:"#0a0a0a",color:tc,fontSize:11,padding:"3px 10px",borderRadius:20}}>{nivel==="iniciante"?"Iniciante":nivel==="intermediario"?"Intermediário":"Avançado"}</span>
+        </div>
+        <p style={{color:"#555",fontSize:11,marginBottom:16,fontStyle:"italic"}}>{ex?.foco}</p>
+        <div style={{background:"#0a0a0a",borderRadius:14,padding:"14px 16px",marginBottom:14,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+          <div>
+            <p style={{color:"#555",fontSize:11,textTransform:"uppercase",marginBottom:4}}>Repetições</p>
+            <p style={{color:"#fff",fontSize:32,fontWeight:700}}>{(ex?.repsMin||0)+a} – {(ex?.repsMax||0)+a}</p>
+            <p style={{color:"#555",fontSize:11,marginTop:2}}>{a===0?"base do método":a>0?`+${a} da base`:`${a} da base`}</p>
+          </div>
+          <div style={{display:"flex",flexDirection:"column",gap:8}}>
+            <button onClick={()=>adj(1)} style={{width:44,height:44,borderRadius:12,background:"#0a2a0a",border:"1px solid #22c55e",color:"#22c55e",fontSize:22,fontWeight:700,cursor:"pointer"}}>+</button>
+            <button onClick={()=>adj(-1)} style={{width:44,height:44,borderRadius:12,background:"#2a0a0a",border:"1px solid #e24b4a",color:"#e24b4a",fontSize:22,fontWeight:700,cursor:"pointer"}}>−</button>
+          </div>
+        </div>
+        <p style={{color:"#555",fontSize:10,textTransform:"uppercase",marginBottom:8}}>Cadência</p>
+        <div style={{display:"flex",gap:6,marginBottom:10}}>
+          {ci.map((c,i)=>{const iw=isNaN(parseFloat(c.v))||c.v==="—";return(<div key={i} style={{flex:1,background:"#0a0a0a",borderRadius:12,padding:"10px 4px",textAlign:"center"}}><p style={{color:c.c,fontSize:iw?11:15,fontWeight:600,lineHeight:1.2}}>{c.v}</p><p style={{color:"#444",fontSize:9,marginTop:3}}>{c.l}</p></div>);})}
+        </div>
+        <div style={{background:"#0d0a1a",border:"1px solid #1a1030",borderRadius:10,padding:"8px 12px",marginBottom:12}}><p style={{color:"#9f7aff",fontSize:11,lineHeight:1.5}}>{nn}</p></div>
+        <div style={{display:"flex",gap:8,marginBottom:14}}>
+          <div style={{flex:1,background:"#0a0a0a",borderRadius:12,padding:12,textAlign:"center"}}><p style={{color:tc,fontSize:14,fontWeight:700}}>RIR {ex?.rir}</p><p style={{color:"#555",fontSize:9,marginTop:2}}>reserva de reps</p></div>
+          <div style={{flex:1,background:"#0a0a0a",borderRadius:12,padding:12,textAlign:"center"}}><p style={{color:tc,fontSize:14,fontWeight:700}}>{ex?.cad?.topo}</p><p style={{color:"#555",fontSize:9,marginTop:2}}>no topo</p></div>
+        </div>
+        <div style={{borderTop:"1px solid #1a1a1a",paddingTop:14}}>
+          <p style={{color:"#555",fontSize:10,textTransform:"uppercase",marginBottom:6}}>{dl}</p>
+          <p style={{color:"#ddd",fontSize:13,lineHeight:1.6}}>{ex?.dica}</p>
+        </div>
+      </div>
+      <div style={{background:"#0a1a0a",border:`1px solid ${tc}30`,borderRadius:16,padding:16,marginBottom:80}}>
+        <p style={{color:tc,fontSize:11,fontWeight:600,marginBottom:6}}>Execução</p>
+        <p style={{color:"#888",fontSize:13,lineHeight:1.6}}>{ex?.exec}</p>
+      </div>
+    </div>
+    <div style={{padding:"12px 16px 32px",display:"flex",gap:10,background:"#0a0a0a",position:"sticky",bottom:0}}>
+      <button onClick={()=>setPaused(p=>!p)} style={{width:56,height:56,background:"#111",border:"1px solid #1e1e1e",borderRadius:14,color:"#fff",fontSize:20,cursor:"pointer"}}>{paused?"▶":"⏸"}</button>
+      <button onClick={next} style={{flex:1,height:56,background:tc,border:"none",borderRadius:14,color:"#000",fontSize:15,fontWeight:700,cursor:"pointer"}}>{le&&lr?"Finalizar Treino ✅":le?"Próxima Rodada →":"Próximo Exercício →"}</button>
+    </div>
+  </div>);
+}
+
+function TreinoConcluido({totalSecs,rounds,tipo,onHome}) {
+  const m=Math.floor(totalSecs/60),s=totalSecs%60;
+  const tc={push:"#22c55e",pull:"#4a9ef5",legs:"#f59e0b"};
+  const tl={push:"PUSH 💪",pull:"PULL 🏋️",legs:"LEGS 🦵"};
+  return(<div style={{minHeight:"100vh",background:"#0a0a0a",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:32,textAlign:"center"}}>
+    <div style={{fontSize:64,marginBottom:16}}>🎉</div>
+    <h1 style={{color:tc[tipo],fontSize:28,fontWeight:700,marginBottom:8}}>Treino Concluído!</h1>
+    <p style={{color:"#888",fontSize:14,marginBottom:32}}>Você completou o treino {tl[tipo]}</p>
+    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,width:"100%",maxWidth:300,marginBottom:32}}>
+      <div style={{background:"#111",border:"1px solid #1e1e1e",borderRadius:14,padding:20}}><p style={{color:tc[tipo],fontSize:22,fontWeight:700}}>{m}m {s}s</p><p style={{color:"#555",fontSize:12}}>Duração</p></div>
+      <div style={{background:"#111",border:"1px solid #1e1e1e",borderRadius:14,padding:20}}><p style={{color:tc[tipo],fontSize:22,fontWeight:700}}>{rounds}x</p><p style={{color:"#555",fontSize:12}}>Rodadas</p></div>
+    </div>
+    <button onClick={onHome} style={{width:"100%",maxWidth:300,height:52,background:tc[tipo],border:"none",borderRadius:14,color:"#000",fontSize:15,fontWeight:700,cursor:"pointer"}}>Voltar ao Início</button>
+  </div>);
+}
+
+function Biblioteca() {
+  const [cat,setCat]=useState("all");
+  const [search,setSearch]=useState("");
+  const [selected,setSelected]=useState(null);
+  const [nivel,setNivel]=useState("intermediario");
+  const allExs=[...EXERCISES_DATA.push[nivel],...EXERCISES_DATA.pull[nivel],...EXERCISES_DATA.legs[nivel]];
+  const filtered=allExs.filter(ex=>{
+    const mc=cat==="all"||(cat==="push"&&EXERCISES_DATA.push[nivel].find(e=>e.id===ex.id))||(cat==="pull"&&EXERCISES_DATA.pull[nivel].find(e=>e.id===ex.id))||(cat==="legs"&&EXERCISES_DATA.legs[nivel].find(e=>e.id===ex.id));
+    return mc&&(!search||ex.nome.toLowerCase().includes(search.toLowerCase()));
+  });
+  const tc={tensional:"#9f7aff",metabolico:"#f97316",misto:"#4a9ef5"};
+  return(<div style={{padding:"0 16px",paddingBottom:90}}>
+    <div style={{paddingTop:56,marginBottom:16}}><p style={{color:"#555",fontSize:11,textTransform:"uppercase",marginBottom:4}}>MDE</p><h1 style={{color:"#fff",fontSize:24,fontWeight:700,marginBottom:4}}>Biblioteca</h1><p style={{color:"#555",fontSize:13}}>Técnica e execução de cada exercício</p></div>
+    <div style={{display:"flex",gap:8,marginBottom:14}}>{[{id:"iniciante",l:"Iniciante"},{id:"intermediario",l:"Intermediário"},{id:"avancado",l:"Avançado"}].map(n=>(<button key={n.id} onClick={()=>setNivel(n.id)} style={{flex:1,height:32,borderRadius:10,border:"none",background:nivel===n.id?"#22c55e":"#111",color:nivel===n.id?"#000":"#888",fontSize:12,fontWeight:600,cursor:"pointer"}}>{n.l}</button>))}</div>
+    <div style={{background:"#111",border:"1px solid #1e1e1e",borderRadius:14,padding:"10px 16px",display:"flex",alignItems:"center",gap:10,marginBottom:14}}><span>🔍</span><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar exercício..." style={{flex:1,background:"transparent",border:"none",outline:"none",color:"#fff",fontSize:14}}/></div>
+    <div style={{display:"flex",gap:8,marginBottom:16,overflowX:"auto",paddingBottom:4}}>{[{id:"all",l:"Todos",i:"🏋️"},{id:"push",l:"Push",i:"💪"},{id:"pull",l:"Pull",i:"🦅"},{id:"legs",l:"Legs",i:"🦵"}].map(c=>(<button key={c.id} onClick={()=>setCat(c.id)} style={{padding:"8px 16px",borderRadius:12,border:"none",background:cat===c.id?"#22c55e":"#111",color:cat===c.id?"#000":"#888",fontSize:13,fontWeight:600,cursor:"pointer",whiteSpace:"nowrap"}}>{c.i} {c.l}</button>))}</div>
+    <div style={{display:"flex",flexDirection:"column",gap:10}}>
+      {filtered.map((ex,i)=>{const open=selected?.id===ex.id;return(<div key={i} style={{background:"#111",border:"1px solid #1e1e1e",borderRadius:16,overflow:"hidden"}}>
+        <button onClick={()=>setSelected(open?null:ex)} style={{width:"100%",padding:16,textAlign:"left",cursor:"pointer",background:"none",border:"none"}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}>
+            <div style={{flex:1}}><p style={{color:"#fff",fontSize:15,fontWeight:700,marginBottom:4}}>{ex.nome}</p><p style={{color:"#666",fontSize:11,marginBottom:8,fontStyle:"italic"}}>{ex.foco}</p><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><span style={{color:tc[ex.tipo],fontSize:11}}>{ex.tipo==="tensional"?"⚡ Tensional":ex.tipo==="metabolico"?"🔥 Metabólico":"🌀 Misto"}</span><span style={{color:"#555",fontSize:11}}>RIR {ex.rir}</span><span style={{color:"#555",fontSize:11}}>{ex.repsMin}–{ex.repsMax} reps</span></div></div>
+            <span style={{color:"#555",fontSize:18,marginLeft:8,display:"inline-block",transform:open?"rotate(180deg)":"none",transition:"transform 0.2s"}}>⌄</span>
+          </div>
+          {open&&(<div style={{marginTop:16,paddingTop:16,borderTop:"1px solid #1a1a1a",textAlign:"left"}}>
+            <p style={{color:"#555",fontSize:10,textTransform:"uppercase",marginBottom:8}}>Cadência</p>
+            <div style={{display:"flex",gap:6,marginBottom:14}}>{[{v:ex.cad.descer,l:"descer",c:"#4a9ef5"},{v:ex.cad.pausa,l:"pausa fundo",c:"#9f7aff"},{v:ex.cad.subir,l:"subir",c:"#22c55e"},{v:ex.cad.topo,l:"topo",c:"#f59e0b"}].map((c,j)=>(<div key={j} style={{flex:1,background:"#0a0a0a",borderRadius:10,padding:"8px 4px",textAlign:"center"}}><p style={{color:c.c,fontSize:isNaN(parseFloat(c.v))?11:15,fontWeight:600}}>{c.v}</p><p style={{color:"#444",fontSize:9,marginTop:2}}>{c.l}</p></div>))}</div>
+            <p style={{color:"#555",fontSize:10,textTransform:"uppercase",marginBottom:6}}>Dica de tensão</p>
+            <p style={{color:"#ddd",fontSize:13,lineHeight:1.6,marginBottom:12}}>{ex.dica}</p>
+            <p style={{color:"#555",fontSize:10,textTransform:"uppercase",marginBottom:6}}>Execução</p>
+            <p style={{color:"#888",fontSize:13,lineHeight:1.6}}>{ex.exec}</p>
+          </div>)}
+        </button>
+      </div>);})}
+    </div>
+  </div>);
+}
+
+function Progressao({profile}) {
+  const [nivel,setNivel]=useState(profile.nivel||"iniciante");
+  const [semana,setSemana]=useState(profile.semanaAtual||1);
+  const [expanded,setExpanded]=useState(null);
+  const data=PROGRESSAO[nivel];
+  const cor=data.cor;
+  const s=data.semanas[semana-1];
+  const prog=((semana-1)/8)*100;
+  const nl={iniciante:"Iniciante 🌱",intermediario:"Intermediário 🔥",avancado:"Avançado ⚡"};
+  return(<div style={{padding:"0 16px",paddingBottom:90}}>
+    <div style={{paddingTop:56,marginBottom:20}}><p style={{color:"#555",fontSize:11,textTransform:"uppercase",marginBottom:4}}>MDE</p><h1 style={{color:"#fff",fontSize:24,fontWeight:700,marginBottom:4}}>Progressão</h1><p style={{color:"#555",fontSize:13}}>{data.titulo}</p></div>
+    <div style={{display:"flex",gap:8,marginBottom:16}}>{["iniciante","intermediario","avancado"].map(n=>(<button key={n} onClick={()=>{setNivel(n);setSemana(1);setExpanded(null);}} style={{flex:1,height:32,borderRadius:10,border:"none",background:nivel===n?PROGRESSAO[n].cor:"#111",color:nivel===n?"#000":"#888",fontSize:11,fontWeight:600,cursor:"pointer"}}>{n==="iniciante"?"Iniciante":n==="intermediario"?"Intermediário":"Avançado"}</button>))}</div>
+    <div style={{background:"#111",border:`1px solid ${cor}40`,borderRadius:16,padding:20,marginBottom:16}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
+        <div><p style={{color:"#555",fontSize:11,textTransform:"uppercase",marginBottom:4}}>Semana atual</p><p style={{color:cor,fontSize:28,fontWeight:700}}>{semana} <span style={{color:"#555",fontSize:16}}>de 8</span></p></div>
+        <div style={{textAlign:"right"}}><p style={{color:"#555",fontSize:11,marginBottom:4}}>Nível</p><p style={{color:cor,fontSize:13,fontWeight:700}}>{nl[nivel]}</p></div>
+      </div>
+      <div style={{background:"#0a0a0a",borderRadius:8,height:8,marginBottom:6,overflow:"hidden"}}><div style={{width:`${prog}%`,height:"100%",background:cor,borderRadius:8}}/></div>
+      <p style={{color:"#555",fontSize:11}}>{Math.round(prog)}% concluído</p>
+    </div>
+    <div style={{background:`${cor}15`,border:`1px solid ${cor}40`,borderRadius:16,padding:20,marginBottom:16}}>
+      <p style={{color:cor,fontSize:11,textTransform:"uppercase",marginBottom:8,fontWeight:600}}>📍 Semana {s.s} — {s.titulo}</p>
+      <p style={{color:"#fff",fontSize:16,fontWeight:700,marginBottom:4}}>{s.foco}</p>
+      <p style={{color:"#888",fontSize:13,marginBottom:16}}>{s.obj}</p>
+      {[{l:"💪 Push",v:s.push},{l:"🦅 Pull",v:s.pull},{l:"🦵 Legs",v:s.legs}].map(item=>(<div key={item.l} style={{background:"#0a0a0a",borderRadius:10,padding:"10px 14px",marginBottom:8,display:"flex",gap:10,alignItems:"flex-start"}}><span style={{fontSize:13,minWidth:60,color:"#888"}}>{item.l}</span><span style={{color:"#ddd",fontSize:13,lineHeight:1.4}}>{item.v}</span></div>))}
+      <div style={{background:"#0a0a0a",borderRadius:10,padding:"10px 14px",marginBottom:16}}><p style={{color:cor,fontSize:11,fontWeight:600,marginBottom:4}}>💡 Dica da semana</p><p style={{color:"#888",fontSize:13,lineHeight:1.5}}>{s.dica}</p></div>
+      <div style={{display:"flex",gap:10}}>
+        <button onClick={()=>setSemana(s=>Math.max(1,s-1))} disabled={semana===1} style={{flex:1,height:44,background:"#111",border:"1px solid #1e1e1e",borderRadius:12,color:semana===1?"#333":"#fff",fontSize:14,cursor:semana===1?"not-allowed":"pointer"}}>← Anterior</button>
+        <button onClick={()=>setSemana(s=>Math.min(8,s+1))} disabled={semana===8} style={{flex:1,height:44,background:semana===8?"#111":cor,border:"none",borderRadius:12,color:semana===8?"#333":"#000",fontSize:14,fontWeight:700,cursor:semana===8?"not-allowed":"pointer"}}>Próxima →</button>
+      </div>
+    </div>
+    <p style={{color:"#555",fontSize:11,textTransform:"uppercase",marginBottom:12}}>Todas as semanas</p>
+    <div style={{display:"flex",flexDirection:"column",gap:8}}>
+      {data.semanas.map((sw,i)=>{const ia=sw.s===semana,ic=sw.s<semana,if2=sw.s>semana,io=expanded===sw.s;return(<div key={i} style={{background:ia?`${cor}15`:"#111",border:`1px solid ${ia?cor+"40":"#1e1e1e"}`,borderRadius:14,overflow:"hidden",opacity:if2?0.5:1}}>
+        <button onClick={()=>setExpanded(io?null:sw.s)} style={{width:"100%",padding:"14px 16px",background:"none",border:"none",cursor:"pointer",display:"flex",alignItems:"center",gap:12,textAlign:"left"}}>
+          <div style={{width:36,height:36,borderRadius:"50%",background:ic?cor:ia?`${cor}30`:"#0a0a0a",border:`2px solid ${ic||ia?cor:"#1e1e1e"}`,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{ic?<span style={{color:"#000",fontSize:14}}>✓</span>:<span style={{color:ia?cor:"#555",fontSize:13,fontWeight:700}}>{sw.s}</span>}</div>
+          <div style={{flex:1}}><p style={{color:ia?cor:ic?"#888":"#fff",fontSize:14,fontWeight:700}}>Semana {sw.s} — {sw.titulo}</p><p style={{color:"#555",fontSize:12,marginTop:2}}>{sw.foco}</p></div>
+          {ia&&<span style={{color:cor,fontSize:11,fontWeight:700}}>ATUAL</span>}
+          <span style={{color:"#555",fontSize:16,display:"inline-block",transform:io?"rotate(180deg)":"none",transition:"transform 0.2s"}}>⌄</span>
+        </button>
+        {io&&(<div style={{padding:"0 16px 16px"}}>
+          <p style={{color:"#888",fontSize:13,marginBottom:12}}>{sw.obj}</p>
+          {[{l:"💪 Push",v:sw.push},{l:"🦅 Pull",v:sw.pull},{l:"🦵 Legs",v:sw.legs}].map(item=>(<div key={item.l} style={{background:"#0a0a0a",borderRadius:10,padding:"8px 12px",marginBottom:6,display:"flex",gap:10}}><span style={{fontSize:12,minWidth:60,color:"#888"}}>{item.l}</span><span style={{color:"#ddd",fontSize:12}}>{item.v}</span></div>))}
+          <div style={{background:"#0a0a0a",borderRadius:10,padding:"8px 12px",marginTop:8}}><p style={{color:cor,fontSize:12,lineHeight:1.5}}>💡 {sw.dica}</p></div>
+        </div>)}
+      </div>);})}
+    </div>
+  </div>);
+}
+
+function Perfil({profile,onReset}) {
+  const nl={iniciante:"Iniciante 🌱",intermediario:"Intermediário 🔥",avancado:"Avançado ⚡"};
+  return(<div style={{padding:"0 16px",paddingBottom:90}}>
+    <div style={{paddingTop:56,marginBottom:24}}><p style={{color:"#555",fontSize:11,textTransform:"uppercase",marginBottom:4}}>MDE</p><h1 style={{color:"#fff",fontSize:24,fontWeight:700}}>Perfil</h1></div>
+    <div style={{background:"#111",border:"1px solid #1e1e1e",borderRadius:16,padding:20,marginBottom:16}}>
+      <div style={{display:"flex",alignItems:"center",gap:16,marginBottom:20}}>
+        <div style={{width:56,height:56,borderRadius:"50%",background:"#22c55e22",border:"2px solid #22c55e44",display:"flex",alignItems:"center",justifyContent:"center",fontSize:24}}>👤</div>
+        <div><p style={{color:"#fff",fontSize:18,fontWeight:700}}>{profile.nome||"Atleta"}</p><p style={{color:"#555",fontSize:13}}>Membro MDE</p></div>
+      </div>
+      {[{l:"Nível",v:nl[profile.nivel]},{l:"Dias por semana",v:profile.dias+" dias"},{l:"Total de treinos",v:profile.totalTreinos+" treinos"},{l:"Maior sequência",v:profile.maiorStreak+" dias"},{l:"Total de minutos",v:profile.totalMinutos+" min"},{l:"Semana atual",v:`${profile.semanaAtual||1} de 8`}].map((item,i,arr)=>(
+        <div key={item.l} style={{display:"flex",justifyContent:"space-between",padding:"12px 0",borderBottom:i<arr.length-1?"1px solid #1a1a1a":"none"}}>
+          <span style={{color:"#555",fontSize:13}}>{item.l}</span>
+          <span style={{color:"#fff",fontSize:13,fontWeight:600}}>{item.v}</span>
+        </div>
+      ))}
+    </div>
+    <div style={{background:"#0a0a0a",border:"1px solid #1e1e1e",borderRadius:14,padding:16,marginBottom:16}}>
+      <p style={{color:"#555",fontSize:10,textTransform:"uppercase",marginBottom:8}}>Sobre o MDE</p>
+      <p style={{color:"#888",fontSize:13,lineHeight:1.6}}>Desenvolvido para pessoas com rotina corrida. Treinos de 20 a 30 minutos que funcionam porque usam os dois mecanismos de crescimento muscular ao mesmo tempo.</p>
+    </div>
+    <button onClick={onReset} style={{width:"100%",height:48,background:"#1a0a0a",border:"1px solid #3a1a1a",borderRadius:14,color:"#e24b4a",fontSize:14,fontWeight:600,cursor:"pointer"}}>Reiniciar Perfil</button>
+  </div>);
+}
+
+function App() {
+  const [profile,setProfile]=useState(()=>store.get("mde_profile"));
+  const [screen,setScreen]=useState("home");
+  const [workout,setWorkout]=useState(null);
+  const [completed,setCompleted]=useState(null);
+  const start=tipo=>{setWorkout({tipo});setScreen("execucao");};
+  const finish=(totalSecs,rounds,tipo)=>{
+    const mins=Math.floor(totalSecs/60);
+    const np={...profile,totalTreinos:profile.totalTreinos+1,totalMinutos:profile.totalMinutos+mins,streak:profile.streak+1,maiorStreak:Math.max(profile.maiorStreak,profile.streak+1)};
+    store.set("mde_profile",np);setProfile(np);setCompleted({totalSecs,rounds,tipo});setScreen("concluido");
+  };
+  const reset=()=>{if(window.confirm("Tem certeza? Isso vai apagar todos os seus dados.")){store.set("mde_profile",null);setProfile(null);setScreen("home");}};
+  if(!profile)return <Onboarding onComplete={p=>{setProfile(p);setScreen("home");}}/>;
+  if(screen==="execucao"&&workout)return <Execucao tipo={workout.tipo} nivel={profile.nivel} onFinish={finish} onBack={()=>{setWorkout(null);setScreen("home");}}/>;
+  if(screen==="concluido"&&completed)return <TreinoConcluido {...completed} onHome={()=>{setScreen("home");setWorkout(null);setCompleted(null);}}/>;
+  const screens={home:<Home profile={profile} onStart={start}/>,biblioteca:<Biblioteca/>,progressao:<Progressao profile={profile}/>,perfil:<Perfil profile={profile} onReset={reset}/>};
+  return(<div style={{maxWidth:430,margin:"0 auto",background:"#0a0a0a",minHeight:"100vh",position:"relative"}}>{screens[screen]||screens.home}<BottomNav screen={screen} setScreen={setScreen}/></div>);
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
